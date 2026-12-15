@@ -2,8 +2,8 @@
 // (Supabase dashboard > Project Settings > API). The anon key is meant to be public: the
 // database rules in supabase.sql decide what each player may read and write.
 window.FAULTLINE_CONFIG={
-  supabaseUrl:'https://YOUR-PROJECT.supabase.co',
-  supabaseAnonKey:'YOUR-ANON-KEY',
+  supabaseUrl:'https://pvlumloyukkawteynwfr.supabase.co',
+  supabaseAnonKey:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB2bHVtbG95dWtrYXd0ZXlud2ZyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNDk4MzUsImV4cCI6MjExMjkyNTgzNX0.OuUdihrzjXq6FaA2uF0fWq0ZlDjhnRJgx_cpd2PcGVU',
   // Usernames become sign-in addresses like name@players.faultline.local. No email is ever sent,
   // as long as "Confirm email" is off in Supabase. Change this only if Supabase rejects it.
   usernameDomain:'players.faultline.local',
