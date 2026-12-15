@@ -6,7 +6,7 @@ window.FAULTLINE_CONFIG={
   supabaseAnonKey:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB2bHVtbG95dWtrYXd0ZXlud2ZyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNDk4MzUsImV4cCI6MjExMjkyNTgzNX0.OuUdihrzjXq6FaA2uF0fWq0ZlDjhnRJgx_cpd2PcGVU',
   // Usernames become sign-in addresses like name@players.faultline.local. No email is ever sent,
   // as long as "Confirm email" is off in Supabase. Change this only if Supabase rejects it.
-  usernameDomain:'players.faultline.local',
+  usernameDomain:'players.example.com',
   // Messages per second per player when two players can't link directly (school networks, some phones).
   fallbackRate:10,
   // Servers that help players find each other. Add a TURN server here if players on strict networks can't connect.
