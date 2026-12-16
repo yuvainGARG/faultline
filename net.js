@@ -21,7 +21,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cleanName=s=>String(s||'').trim().replace(/\s+/g,' ').slice(0,14);
 const validUser=s=>/^[a-zA-Z0-9_]{3,14}$/.test(s);
-const css=`#gate{position:fixed;inset:0;z-index:80;background:radial-gradient(1200px 600px at 50% 0%,#1a2530,#0b0f13);display:flex;align-items:center;justify-content:center;font-family:Inter,system-ui,sans-serif;color:#e8eef2;padding:16px}
+const css=`#gate{position:fixed;inset:0;z-index:80;overflow:auto;touch-action:pan-y;background:radial-gradient(1200px 600px at 50% 0%,#1a2530,#0b0f13);display:flex;align-items:center;justify-content:center;font-family:Inter,system-ui,sans-serif;color:#e8eef2;padding:16px}
 #gate .gc{width:min(380px,100%);background:#131a21;border:1px solid #26313b;border-radius:16px;padding:24px}
 #gate h1{margin:0 0 4px;font-size:30px;letter-spacing:.5px}#gate h1 i{font-style:normal;color:#ffe14d}#gate p{color:#9aa7b2;margin:0 0 16px;font-size:14px;line-height:1.45}
 #gate .gt{display:flex;gap:6px;margin-bottom:14px}#gate .gt button{flex:1;padding:9px;border-radius:9px;border:1px solid #2c3842;background:#0f151b;color:#c8d3db;font:600 14px Inter,sans-serif;cursor:pointer}#gate .gt button.on{background:#ffe14d;color:#111;border-color:#ffe14d}
