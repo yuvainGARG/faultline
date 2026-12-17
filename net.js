@@ -29,11 +29,15 @@ const css=`#gate{position:fixed;inset:0;z-index:80;overflow:auto;touch-action:pa
 #gate .go{width:100%;margin-top:16px;padding:12px;border:0;border-radius:10px;background:#ffe14d;color:#111;font:700 15px Inter,sans-serif;cursor:pointer}#gate .go:disabled{opacity:.6}
 #gate .er{color:#ff8a87;font-size:13px;min-height:18px;margin-top:10px}#gate .sm{font-size:12px;color:#7d8a95;margin-top:14px;line-height:1.45}#gate .sm a{color:#3dd6c6}
 #acct{position:fixed;top:10px;right:12px;z-index:30;font:12px Inter,sans-serif;color:#9aa7b2;background:rgba(15,21,27,.85);border:1px solid #26313b;border-radius:20px;padding:5px 10px;display:flex;gap:8px;align-items:center}
+#rbx{position:fixed;top:44px;right:12px;z-index:31;max-width:300px;font:13px Inter,sans-serif;line-height:1.5;color:#e8eef2;background:#131a21;border:1px solid #26313b;border-radius:12px;padding:12px 14px}
+#rbx button{background:#ffe14d;color:#111;border:0;border-radius:8px;font:600 12px Inter,sans-serif;padding:5px 10px;margin-top:8px;cursor:pointer}#rbx button#rbxX,#rbx button#rbxUn{background:#0f151b;color:#e8eef2;border:1px solid #26313b}
+#rbx .code{font:800 26px Inter,sans-serif;letter-spacing:4px;color:#ffe14d}
 #acct b{color:#e8eef2;font-weight:600}#acct button{background:none;border:0;color:#3dd6c6;font:12px Inter,sans-serif;cursor:pointer;padding:0}`;
 function addCss(){const s=document.createElement('style');s.textContent=css;document.head.appendChild(s);}
 function setGameName(n){const el=$('#nm');if(el){el.value=n;el.dispatchEvent(new Event('input'));}}
 function showAcct(){let el=$('#acct');if(!el){el=document.createElement('div');el.id='acct';document.body.appendChild(el);}
- el.hidden=false;el.innerHTML=(ACC.kind==='account'?'Signed in as <b>'+esc(ACC.name)+'</b>':'Playing as guest <b>'+esc(ACC.name)+'</b>')+' <button id="acctOut">'+(ACC.kind==='account'?'Sign out':'Sign in')+'</button>';
+ el.hidden=false;el.innerHTML=(ACC.kind==='account'?'Signed in as <b>'+esc(ACC.name)+'</b>':'Playing as guest <b>'+esc(ACC.name)+'</b>')+(ACC.kind==='account'&&sb?' <button id="acctRbx">Roblox</button>':'')+' <button id="acctOut">'+(ACC.kind==='account'?'Sign out':'Sign in')+'</button>';
+ const rb=$('#acctRbx');if(rb)rb.onclick=robloxPanel;
  $('#acctOut').onclick=async()=>{try{if(sb)await sb.auth.signOut();}catch(e){}try{localStorage.removeItem('fl_guest');}catch(e){}location.reload();};
  // only the main menu shows it
  const tick=()=>{const m=$('#menu');el.style.display=m&&!m.hidden?'flex':'none';};tick();setInterval(tick,500);}
@@ -86,10 +90,42 @@ async function readSettings(){if(!sb)return;try{const r=await sb.from('app_setti
 
 // ---------------- saved profile (table profiles) ----------------
 function makeDb(){if(!sb||!ACC||ACC.kind==='local')return null;
- return{doc(path){const uid=ACC.id;return{
+ return{doc(path){const uid=ACC.id;let last=null;// last = what this tab last loaded or saved
+  return{
   async get(){const r=await sb.from('profiles').select('data').eq('id',uid).maybeSingle();if(r.error)throw r.error;const d=r.data&&r.data.data;
+   last=d?JSON.parse(JSON.stringify(d)):null;
    return{exists:!!d,data:()=>Object.freeze(d?JSON.parse(JSON.stringify(d)):null),metadata:{fromCache:false}};},
-  async set(obj){const r=await sb.from('profiles').upsert({id:uid,name:ACC.name,data:obj,updated_at:new Date().toISOString()});if(r.error)throw r.error;}};}};}
+  async set(obj){let out=obj;
+   // The Roblox game can change this profile while the tab is open. Add this tab's changes on top of what's saved now.
+   try{const r=await sb.from('profiles').select('data').eq('id',uid).maybeSingle();const cur=!r.error&&r.data&&r.data.data;
+    if(cur&&last&&JSON.stringify(cur)!==JSON.stringify(last))out=mergeProf(cur,last,obj);}catch(e){}
+   const r=await sb.from('profiles').upsert({id:uid,name:ACC.name,data:out,updated_at:new Date().toISOString()});if(r.error)throw r.error;
+   last=JSON.parse(JSON.stringify(obj));}};}};}
+// server + (mine - base), field by field
+function mergeProf(server,base,mine){const n=v=>typeof v==='number'&&isFinite(v)?v:0;const out=JSON.parse(JSON.stringify(server));
+ for(const k of['games','wins','rounds','rw','k','d','dmg','hits','hsh','pl','df','rg','rwins','mmr','rmr','rr'])out[k]=n(server[k])+(n(mine[k])-n(base[k]));
+ out.mmr=Math.min(3200,Math.max(100,out.mmr||1500));out.rmr=Math.min(3200,Math.max(100,out.rmr||out.mmr));out.rr=Math.max(0,out.rr);out.rwins=Math.min(Math.max(0,out.rwins),out.rg);
+ const ag=Object.assign({},server.ag||{});const ma=mine.ag||{},ba=base.ag||{};
+ for(const a of Object.keys(ma)){const m=ma[a]||{},b=ba[a]||{},s=ag[a]||{};ag[a]={g:n(s.g)+n(m.g)-n(b.g),w:n(s.w)+n(m.w)-n(b.w),k:n(s.k)+n(m.k)-n(b.k),d:n(s.d)+n(m.d)-n(b.d)};}
+ out.ag=ag;
+ const seen=new Set((base.hist||[]).map(h=>h&&h.t));const added=(mine.hist||[]).filter(h=>h&&!seen.has(h.t));
+ out.hist=(server.hist||[]).concat(added).sort((a,b)=>n(a&&a.t)-n(b&&b.t)).slice(-15);
+ out.pend=JSON.stringify(mine.pend||null)!==JSON.stringify(base.pend||null)?(mine.pend||null):(server.pend||null);
+ return out;}
+
+// ---------------- Roblox account link ----------------
+function robloxPanel(){let el=$('#rbx');if(el){el.remove();return;}
+ el=document.createElement('div');el.id='rbx';document.body.appendChild(el);
+ const draw=async()=>{el.innerHTML='Checking…';
+  try{const r=await sb.from('roblox_links').select('linked_at').maybeSingle();if(r.error)throw r.error;
+   if(r.data){el.innerHTML='Your account is linked to a Roblox account, so rank and stats are shared. Reload this page to see games played on Roblox.<br><button id="rbxUn">Unlink Roblox</button> <button id="rbxX">Close</button>';
+    $('#rbxUn').onclick=async()=>{const d=await sb.from('roblox_links').delete().not('roblox_user_id','is',null);if(d.error){el.textContent='Could not unlink just now.';return;}draw();};}
+   else{el.innerHTML='Play Faultline on Roblox with the same rank and stats.<br><button id="rbxGo">Get a link code</button> <button id="rbxX">Close</button>';
+    $('#rbxGo').onclick=async()=>{const c=await sb.rpc('roblox_link_code');if(c.error){el.textContent='Could not make a code just now.';return;}
+     el.innerHTML='Your code: <b class="code">'+esc(String(c.data))+'</b><br>In Faultline on Roblox, choose Link my Faultline account and type it within 10 minutes. <button id="rbxX">Close</button>';$('#rbxX').onclick=()=>el.remove();};}
+   const x=$('#rbxX');if(x)x.onclick=()=>el.remove();}
+  catch(e){el.innerHTML='Roblox linking isn\'t set up yet. <button id="rbxX">Close</button>';$('#rbxX').onclick=()=>el.remove();}};
+ draw();}
 
 // ---------------- rooms ----------------
 const myPeer=(crypto.randomUUID?crypto.randomUUID():'p'+Math.random().toString(36).slice(2)+Date.now().toString(36)).slice(0,24);
